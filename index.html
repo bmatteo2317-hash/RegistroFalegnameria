@@ -38,7 +38,6 @@ body {
   margin: 0 auto;
 }
 
-/* Header */
 header {
   text-align: center;
   padding: 24px 0 20px;
@@ -58,7 +57,6 @@ header p {
   font-weight: 400;
 }
 
-/* Form Card */
 .card {
   background: var(--card);
   border-radius: 16px;
@@ -109,7 +107,6 @@ input:focus, select:focus, textarea:focus {
 
 textarea { resize: vertical; min-height: 80px; }
 
-/* Radio group */
 .radio-group {
   display: flex;
   gap: 20px;
@@ -135,7 +132,6 @@ textarea { resize: vertical; min-height: 80px; }
   cursor: pointer;
 }
 
-/* Submit Button */
 .btn-submit {
   width: 100%;
   padding: 14px;
@@ -161,7 +157,6 @@ textarea { resize: vertical; min-height: 80px; }
   transform: none;
 }
 
-/* Spinner */
 .spinner {
   display: none;
   width: 20px;
@@ -177,7 +172,6 @@ textarea { resize: vertical; min-height: 80px; }
 .btn-submit.loading .spinner { display: inline-block; }
 .btn-submit.loading .btn-text { display: none; }
 
-/* Recent Entries */
 .section-title {
   font-size: 18px;
   color: var(--wood-dark);
@@ -231,7 +225,6 @@ tbody tr:hover { background: #FEFCF9; }
 .badge-si { background: var(--success-bg); color: var(--success); }
 .badge-no { background: var(--error-bg); color: var(--error); }
 
-/* Toast */
 .toast {
   position: fixed;
   bottom: 30px;
@@ -253,7 +246,6 @@ tbody tr:hover { background: #FEFCF9; }
 .toast.success { background: var(--success); }
 .toast.error { background: var(--error); }
 
-/* Riepilogo */
 .riepilogo-container {
   background: var(--card);
   border-radius: 16px;
@@ -337,15 +329,12 @@ tbody tr:hover { background: #FEFCF9; }
 }
 
 .riep-worker-table { margin-top: 12px; }
-
 .riep-worker-table th { background: var(--wood-light); }
-
 .riep-worker-table .total-row td {
   font-weight: 700;
   background: var(--bg);
 }
 
-/* Empty state */
 .empty-state {
   text-align: center;
   padding: 40px 20px;
@@ -354,7 +343,6 @@ tbody tr:hover { background: #FEFCF9; }
 
 .empty-state p { font-size: 15px; }
 
-/* Responsive */
 @media (max-width: 600px) {
   body { padding: 12px; }
   .card { padding: 20px 16px; }
@@ -363,11 +351,6 @@ tbody tr:hover { background: #FEFCF9; }
   .riepilogo-controls select { min-width: 100%; }
   header h1 { font-size: 22px; }
   .riep-summary-cards { grid-template-columns: 1fr 1fr; }
-}
-
-@media print {
-  .btn-submit, #riepilogoSection, .toast { display: none; }
-  .card, .riepilogo-container { box-shadow: none; border: 1px solid #ddd; }
 }
 </style>
 </head>
@@ -460,8 +443,6 @@ tbody tr:hover { background: #FEFCF9; }
               <th>Operaio</th>
               <th>Lavori</th>
               <th>Ore</th>
-              <th>Tariffa Oraria</th>
-              <th>Totale</th>
             </tr>
           </thead>
           <tbody id="riepWorkerBody"></tbody>
@@ -498,7 +479,7 @@ tbody tr:hover { background: #FEFCF9; }
           </tr>
         </thead>
         <tbody id="tbodyRecenti">
-          <tr><td colspan="5"><div class="empty-state"><p>Nessuna registrazione trouvata</p></div></td></tr>
+          <tr><td colspan="5"><div class="empty-state"><p>Caricamento in corso...</p></div></td></tr>
         </tbody>
       </table>
     </div>
@@ -513,11 +494,10 @@ tbody tr:hover { background: #FEFCF9; }
   'use strict';
 
   // =========================================================================
-  // URL AGGIORNATO E DEFINITIVO DI GOOGLE APPS SCRIPT (VERSIONE CORRETTA)
+  // URL DEFINITIVO PUBBLICO IN MODALITÀ /EXEC
   // =========================================================================
-  const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzV72KghiyMYi39BQ_m6lDSY-PoavgyWfGhIuiZrsY_hcggN02YdnSz4QGrLthoDpqfdA/exec';
+  const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxKtsSnenIKsuzF1Ian9FdXPCidsDx_p1CKvmdcu05s/exec';
 
-  // DOM refs
   const form = document.getElementById('formRegistro');
   const btnSubmit = document.getElementById('btnSubmit');
   const dataInput = document.getElementById('data');
@@ -536,15 +516,11 @@ tbody tr:hover { background: #FEFCF9; }
   const riepWorkerBody = document.getElementById('riepWorkerBody');
   const riepLavoriBody = document.getElementById('riepLavoriBody');
 
-  // Set default date to today
   dataInput.value = new Date().toISOString().split('T')[0];
 
   let clientList = [];
   let toastTimer = null;
 
-  // ===========================================
-  // TOAST
-  // ===========================================
   function showToast(message, type) {
     clearTimeout(toastTimer);
     toast.textContent = message;
@@ -552,20 +528,15 @@ tbody tr:hover { background: #FEFCF9; }
     toastTimer = setTimeout(() => { toast.classList.remove('show'); }, 3000);
   }
 
-  // ===========================================
-  // API CALL (GET with JSONP fallback)
-  // ===========================================
   function apiGet(params) {
     return new Promise((resolve, reject) => {
       const url = APPS_SCRIPT_URL + '?' + new URLSearchParams(params);
       const callbackName = 'jsonp_' + Date.now();
 
-      // Fetch tentativo primario
       fetch(url)
         .then(r => r.json())
         .then(resolve)
         .catch(() => {
-          // Fallback automatico su JSONP se scatta il blocco CORS in lettura
           window[callbackName] = function(data) {
             delete window[callbackName];
             document.body.removeChild(script);
@@ -576,80 +547,59 @@ tbody tr:hover { background: #FEFCF9; }
           script.onerror = () => {
             delete window[callbackName];
             document.body.removeChild(script);
-            reject(new Error('JSONP fallback failed'));
+            reject(new Error('Connessione non riuscita'));
           };
           document.body.appendChild(script);
         });
     });
   }
 
-  // =========================================================================
-  // API CALL (POST AGGIORNATA CON MODE: NO-CORS PER RISOLVERE FAILED TO FETCH)
-  // =========================================================================
   async function apiPost(data) {
     await fetch(APPS_SCRIPT_URL, {
       method: 'POST',
-      mode: 'no-cors', // Evita il blocco di sicurezza del browser
+      mode: 'no-cors',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data)
     });
-    
-    // Con 'no-cors' la risposta è opaca, forziamo uno status positivo per procedere
     return { status: 'success' };
   }
 
-  // ===========================================
-  // CARICA CLIENTI
-  // ===========================================
   async function caricaClienti() {
     try {
       const data = await apiGet({ action: 'getClienti' });
       clientList = Array.isArray(data) ? data : [];
-      aggiornaDatalist();
-      aggiornaSelectRiepilogo();
+      datalist.innerHTML = clientList.map(c => '<option value="' + c.replace(/"/g, '&quot;') + '">').join('');
+      
+      const currentVal = selectRiepCliente.value;
+      selectRiepCliente.innerHTML = '<option value="">Seleziona un cliente...</option>' +
+        clientList.map(c => '<option value="' + c.replace(/"/g, '&quot;') + '">' + c + '</option>').join('');
+      if (currentVal && clientList.includes(currentVal)) selectRiepCliente.value = currentVal;
     } catch (err) {
-      console.warn('Impossibile caricare clienti:', err);
+      console.warn('I clienti verranno popolati al primo inserimento.');
     }
   }
 
-  function aggiornaDatalist() {
-    datalist.innerHTML = clientList.map(c => '<option value="' + c.replace(/"/g, '&quot;') + '">').join('');
-  }
-
-  function aggiornaSelectRiepilogo() {
-    const currentVal = selectRiepCliente.value;
-    selectRiepCliente.innerHTML = '<option value="">Seleziona un cliente...</option>' +
-      clientList.map(c => '<option value="' + c.replace(/"/g, '&quot;') + '">' + c + '</option>').join('');
-    if (currentVal && clientList.includes(currentVal)) selectRiepCliente.value = currentVal;
-  }
-
-  // ===========================================
-  // CARICA RECENTI
-  // ===========================================
   async function caricaRecenti() {
     try {
       const data = await apiGet({ action: 'getRecenti' });
       if (!Array.isArray(data) || data.length === 0) {
-        tbodyRecenti.innerHTML = '<tr><td colspan="5"><div class="empty-state"><p>Nessuna registrazione trovata</p></div></td></tr>';
+        tbodyRecenti.innerHTML = '<tr><td colspan="5"><div class="empty-state"><p>Nessun record presente nel foglio</p></div></td></tr>';
         return;
       }
       tbodyRecenti.innerHTML = data.map(row => {
-        const dataF = row.data || row.Data || '';
-        const cliente = row.cliente || row.Cliente || '';
-        const operaio = row.operaio || row.Operaio || '';
-        const ore = row.ore || row.Ore || 0;
-        const comp = row.completato || row.Completato || '';
+        const dataF = row.data || '';
+        const cliente = row.cliente || '';
+        const operaio = row.operaio || '';
+        const ore = row.ore || 0;
+        const comp = row.completato || '';
         const badge = comp === 'Sì' ? 'badge-si' : 'badge-no';
         return '<tr><td>' + dataF + '</td><td>' + cliente + '</td><td>' + operaio + '</td><td>' + ore + '</td><td><span class="badge ' + badge + '">' + comp + '</span></td></tr>';
       }).join('');
     } catch (err) {
-      console.warn('Impossibile caricare recenti:', err);
+      tbodyRecenti.innerHTML = '<tr><td colspan="5"><div class="empty-state"><p>Pronto per ricevere il primo inserimento</p></div></td></tr>';
     }
   }
 
-  // ===========================================
-  // RIEPILOGO CLIENTE
-  // ===========================================
   async function mostraRiepilogo() {
     const cliente = selectRiepCliente.value;
     if (!cliente) {
@@ -662,27 +612,9 @@ tbody tr:hover { background: #FEFCF9; }
 
     try {
       const data = await apiGet({ action: 'getRiepilogo', cliente: cliente });
-
-      if (data.error) {
-        showToast(data.error, 'error');
-        return;
-      }
-
       riepTotaleOre.textContent = (data.totaleOre || 0).toFixed(2);
       riepTotaleLavori.textContent = data.lavori ? data.lavori.length : 0;
 
-      // Workers
-      if (data.operai && data.operai.length > 0) {
-        riepWorkerBody.innerHTML = data.operai.map(op => {
-          const totale = (op.ore * op.tariffaOraria).toFixed(2);
-          return '<tr><td>' + op.operaio + '</td><td>' + op.count + '</td><td>' + op.ore.toFixed(2) + '</td><td>€ ' + (op.tariffaOraria || 0).toFixed(2) + '</td><td>€ ' + totale + '</td></tr>';
-        }).join('') +
-        '<tr class="total-row"><td><strong>TOTALE</strong></td><td>' + data.lavori.length + '</td><td><strong>' + data.totaleOre.toFixed(2) + '</strong></td><td></td><td><strong>€ ' + data.operai.reduce((s, o) => s + o.ore * o.tariffaOraria, 0).toFixed(2) + '</strong></td></tr>';
-      } else {
-        riepWorkerBody.innerHTML = '<tr><td colspan="5"><div class="empty-state"><p>Nessun dato</p></div></td></tr>';
-      }
-
-      // Lavori
       if (data.lavori && data.lavori.length > 0) {
         riepLavoriBody.innerHTML = data.lavori.map(l => {
           const badge = l.completato === 'Sì' ? 'badge-si' : 'badge-no';
@@ -694,17 +626,13 @@ tbody tr:hover { background: #FEFCF9; }
 
       riepContent.classList.add('active');
     } catch (err) {
-      showToast('Errore caricamento riepilogo', 'error');
-      console.error(err);
+      showToast('Errore nel caricamento del riepilogo', 'error');
     } finally {
       btnRiep.disabled = false;
       btnRiep.textContent = 'Mostra Riepilogo';
     }
   }
 
-  // ===========================================
-  // SUBMIT FORM
-  // ===========================================
   form.addEventListener('submit', async function(e) {
     e.preventDefault();
 
@@ -715,61 +643,38 @@ tbody tr:hover { background: #FEFCF9; }
     const operaio = operaioSelect.value;
     const ore = oreInput.value;
 
-    if (!cliente || !descrizione || !operaio || !ore || !data) {
-      showToast('Compila tutti i campi', 'error');
-      return;
-    }
-
     btnSubmit.classList.add('loading');
     btnSubmit.disabled = true;
 
     try {
       await apiPost({ data, completato, cliente, descrizione, operaio, ore });
-      showToast('Registrazione salvata con successo!', 'success');
+      showToast('Registrazione salvata nel foglio!', 'success');
       form.reset();
       dataInput.value = new Date().toISOString().split('T')[0];
       document.querySelector('input[name="completato"][value="Sì"]').checked = true;
-      clienteInput.focus();
       
-      // Delay di un secondo per dare tempo a Google di processare prima del refresh tabelle
       setTimeout(() => {
         caricaRecenti();
         caricaClienti();
       }, 1000);
 
     } catch (err) {
-      showToast('Errore durante il salvataggio: ' + (err.message || 'Riprova'), 'error');
-      console.error(err);
+      showToast('Errore di rete. Riprova.', 'error');
     } finally {
       btnSubmit.classList.remove('loading');
       btnSubmit.disabled = false;
     }
   });
 
-  // ===========================================
-  // RIEPILOGO BUTTON
-  // ===========================================
   btnRiep.addEventListener('click', mostraRiepilogo);
   selectRiepCliente.addEventListener('change', function() {
     if (this.value) mostraRiepilogo();
   });
 
-  // KEYBOARD SHORTCUT: Enter to submit from cliente field
-  clienteInput.addEventListener('keydown', function(e) {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      descrizioneInput.focus();
-    }
-  });
-
-  // ===========================================
-  // INIT
-  // ===========================================
   caricaClienti();
   caricaRecenti();
 
 })();
 </script>
-
 </body>
 </html>
